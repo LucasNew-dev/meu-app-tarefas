@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas Tarefas Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Importação de ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .task-enter { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 min-h-screen py-8 px-4 transition-colors duration-300">
+
+    <div class="max-w-md mx-auto">
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <div class="inline-flex items-center justify-center p-3 bg-indigo-600 rounded-2xl mb-4 shadow-lg shadow-indigo-200 dark:shadow-none">
+                <i data-lucide="clipboard-list" class="text-white w-8 h-8"></i>
+            </div>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Minhas Tarefas</h1>
+            <p class="text-slate-500 dark:text-slate-400 mt-2 text-sm">Organiza o teu dia com estilo</p>
+        </header>
+
+        <!-- Progress Card -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 mb-6">
+            <div class="flex justify-between items-end mb-2">
+                <span class="text-sm font-medium text-slate-600 dark:text-slate-300">Progresso Geral</span>
+                <span id="progress-percent" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0%</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Input Form -->
+        <div class="flex gap-2 mb-8">
+            <input type="text" id="taskInput" placeholder="O que vais fazer hoje?" 
+                   class="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
+            <button onclick="addTask()" class="bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-xl transition-all shadow-lg shadow-indigo-200 dark:shadow-none active:scale-95">
+                <i data-lucide="plus" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- Task List -->
+        <div id="taskList" class="space-y-3">
+            <!-- As tarefas serão inseridas aqui via JS -->
+        </div>
+
+        <!-- Footer Stats -->
+        <footer id="footer-stats" class="mt-8 text-center text-[10px] text-slate-400 uppercase tracking-[0.2em] hidden">
+            0 de 0 tarefas concluídas
+        </footer>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('premiumTasks')) || [
+            { id: 1, text: 'Planear a semana', completed: true },
+            { id: 2, text: 'Aprender algo novo', completed: false }
+        ];
+
+        function renderTasks() {
+            const list = document.getElementById('taskList');
+            list.innerHTML = '';
+
+            if (tasks.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="inline-block p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-3 text-slate-400">
+                            <i data-lucide="layout-list" class="w-8 h-8"></i>
+                        </div>
+                        <p class="text-slate-500 text-sm">Tudo limpo por aqui!</p>
+                    </div>
+                `;
+            } else {
+                tasks.forEach((task, index) => {
+                    const div = document.createElement('div');
+                    div.className = `task-enter group flex items-center justify-between p-4 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 transition-all hover:shadow-md ${task.completed ? 'opacity-70' : ''}`;
+                    
+                    div.innerHTML = `
+                        <div class="flex items-center gap-3 flex-1 cursor-pointer" onclick="toggleTask(${index})">
+                            <div class="flex-shrink-0 transition-transform active:scale-90">
+                                ${task.completed 
+                                    ? '<i data-lucide="check-circle" class="text-emerald-500 w-6 h-6"></i>' 
+                                    : '<i data-lucide="circle" class="text-slate-300 dark:text-slate-600 w-6 h-6"></i>'}
+                            </div>
+                            <span class="text-sm md:text-base transition-all ${task.completed ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200 font-medium'}">
+                                ${task.text}
+                            </span>
+                        </div>
+                        <button onclick="deleteTask(${index})" class="opacity-0 group-hover:opacity-100 p-2 text-slate-300 hover:text-red-500 transition-all rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+
+            // Atualizar Ícones
+            lucide.createIcons();
+            updateStats();
+        }
+
+        function updateStats() {
+            const completed = tasks.filter(t => t.completed).length;
+            const total = tasks.length;
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('progress-percent').innerText = percent + '%';
+
+            const footer = document.getElementById('footer-stats');
+            if (total > 0) {
+                footer.classList.remove('hidden');
+                footer.innerText = `${completed} de ${total} tarefas concluídas`;
+            } else {
+                footer.classList.add('hidden');
+            }
+
+            localStorage.setItem('premiumTasks', JSON.stringify(tasks));
+        }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            if (!input.value.trim()) return;
+            tasks.unshift({ id: Date.now(), text: input.value, completed: false });
+            input.value = '';
+            renderTasks();
+        }
+
+        function toggleTask(index) {
+            tasks[index].completed = !tasks[index].completed;
+            renderTasks();
+        }
+
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            renderTasks();
+        }
+
+        // Adicionar com a tecla Enter
+        document.getElementById('taskInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        // Inicializar
+        renderTasks();
+    </script>
+</body>
+</html>
